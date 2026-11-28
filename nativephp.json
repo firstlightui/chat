@@ -1,0 +1,17 @@
+{
+    "name": "firstlightui/chat",
+    "description": "Native chat for NativePHP Mobile: an offline cache, outbox and sync for Firstlight Chat servers, published into Firstlight's chat controls.",
+    "namespace": "FirstlightChat",
+    "platforms": [
+        "android",
+        "ios"
+    ],
+    "bridge_functions": [],
+    "events": [],
+    "android": {
+        "min_version": 26
+    },
+    "ios": {
+        "min_version": "18.0"
+    }
+}
