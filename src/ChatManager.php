@@ -135,7 +135,10 @@ class ChatManager
                 'size' => $file->size,
                 'width' => $file->width,
                 'height' => $file->height,
-                'path' => Storage::disk($file->disk)->path($file->path),
+                // Relative on the attachments disk, which survives iOS moving the app's container.
+                'path' => $file->disk === config('firstlight-chat.attachments.disk', 'local')
+                    ? $file->path
+                    : Storage::disk($file->disk)->path($file->path),
             ];
         }
         $mime = mime_content_type($file) ?: 'application/octet-stream';

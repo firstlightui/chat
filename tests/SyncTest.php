@@ -10,6 +10,7 @@ use FirstlightUI\ChatServer\Models\Message;
 use FirstlightUI\ChatProtocol\Http\SendMessage;
 use FirstlightUI\Elements\Chat as ChatElement;
 use FirstlightUI\NativeComponent;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Native\Mobile\Edge\CallbackRegistry;
 use Native\Mobile\Edge\ElementRegistry;
@@ -225,4 +226,32 @@ it('uploads a photo with its message, and downloads one sent by someone else', f
         ->and(is_file($photo['source']))->toBeTrue()
         ->and(getimagesize($photo['source'])[0])->toBe(40);
     publishable($sams);
+});
+
+it('keeps showing sent photos after iOS moves the app container', function () {
+    $screen = screen($this->group->id);
+    foreach ([1, 2] as $n) {
+        $tmp = sys_get_temp_dir().'/chat-photo-'.uniqid().'.png';
+        imagepng(imagecreatetruecolor(40, 30), $tmp);
+        $screen->chatAttach($tmp);
+    }
+    $screen->chatSend();
+    // A row saved before paths were relative holds the absolute path of that install.
+    $rows = app(Store::class)->db()->table('chat_local_attachments')->orderBy('position');
+    $legacy = $rows->clone()->where('position', 1)->first();
+    $rows->clone()->where('id', $legacy->id)->update(['local_path' => Storage::disk('local')->path($legacy->local_path)]);
+
+    // An install or update gives the app a new container path, with the same files inside.
+    $old = config('filesystems.disks.local.root');
+    $new = $old.'-moved-'.uniqid();
+    rename($old, $new);
+    config(['filesystems.disks.local.root' => $new]);
+    Storage::forgetDisk('local');
+
+    $screen->refreshChat();
+    $photos = $screen->chatMessages[0]['attachments'];
+    expect(array_column($photos, 'kind'))->toBe(['image', 'image']);
+    foreach ($photos as $photo) {
+        expect($photo['source'])->toStartWith($new.'/')->and(is_file($photo['source']))->toBeTrue();
+    }
 });

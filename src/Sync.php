@@ -70,7 +70,14 @@ class Sync
                 $ids = [];
                 foreach ($this->store->attachmentRows([$row->id])[$row->id] ?? [] as $a) {
                     if ($a->remote_id === null) {
-                        $uploaded = $this->api->upload($a->local_path, \FirstlightUI\ChatProtocol\Enums\AttachmentKind::from($a->kind), $a->name);
+                        $file = $this->store->localFile($a);
+                        if ($file === null) {
+                            // The file left the device before it was sent; retrying can't bring it back.
+                            $this->store->fail($row->id, \FirstlightUI\ChatProtocol\Enums\ErrorCode::AttachmentNotFound->value);
+
+                            continue 2;
+                        }
+                        $uploaded = $this->api->upload($file, \FirstlightUI\ChatProtocol\Enums\AttachmentKind::from($a->kind), $a->name);
                         $this->store->setAttachmentRemote($a->id, $uploaded);
                         $a->remote_id = $uploaded->id;
                     }
@@ -194,14 +201,14 @@ class Sync
         $disk = Storage::disk(config('firstlight-chat.attachments.disk', 'local'));
         foreach (array_unique($attachments) as $id) {
             $a = $this->store->attachmentRow($id);
-            if ($a === null || $a->remote_id === null || ($a->local_path !== null && is_file($a->local_path))) {
+            if ($a === null || $a->remote_id === null || $this->store->localFile($a) !== null) {
                 continue;
             }
             $relative = trim(config('firstlight-chat.attachments.directory', 'chat-attachments'), '/').'/'.$a->remote_id.'-'.preg_replace('/[^A-Za-z0-9._-]/', '_', $a->name ?? 'file');
             $path = $disk->path($relative);
             is_dir(dirname($path)) || mkdir(dirname($path), 0755, true);
             $this->api->download($a->remote_id, $path);
-            $this->store->setAttachmentPath($id, $path);
+            $this->store->setAttachmentPath($id, $relative);
         }
     }
 

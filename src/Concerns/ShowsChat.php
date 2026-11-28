@@ -260,14 +260,14 @@ trait ShowsChat
 
     private function chatAttachment(object $a): array
     {
-        $local = $a->local_path !== null && is_file($a->local_path);
+        $local = app(Store::class)->localFile($a);
         // The control needs a source for an image, so one not downloaded yet shows as a file until it is.
-        $kind = $a->kind === 'image' && ! $local ? 'file' : $a->kind;
+        $kind = $a->kind === 'image' && $local === null ? 'file' : $a->kind;
 
         return array_filter([
             'id' => (string) $a->id,
             'kind' => $kind,
-            'source' => $local ? $a->local_path : null,
+            'source' => $local,
             'name' => $a->name,
             'mime' => $a->mime,
             'size' => (int) $a->size,

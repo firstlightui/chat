@@ -13,6 +13,7 @@ use FirstlightUI\ChatProtocol\Support\Field;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /** The on-device cache. Screens read it; only the background sync writes what the server says. */
 class Store
@@ -289,6 +290,31 @@ class Store
     public function setAttachmentPath(int $id, string $path): void
     {
         $this->table('attachments')->where('id', $id)->update(['local_path' => $path]);
+    }
+
+    /**
+     * The attachment's file on this device now, or null when it isn't here.
+     *
+     * Files on the attachments disk are kept relative to it, because iOS moves the
+     * app's container on every install and update. Older rows hold the absolute
+     * path from then; they are found again under the same attachments directory.
+     */
+    public function localFile(object $attachment): ?string
+    {
+        $path = $attachment->local_path;
+        if ($path === null || $path === '') {
+            return null;
+        }
+        $disk = Storage::disk(config('firstlight-chat.attachments.disk', 'local'));
+        if (! str_starts_with($path, '/')) {
+            $path = $disk->path($path);
+        } elseif (! is_file($path)) {
+            $directory = '/'.trim(config('firstlight-chat.attachments.directory', 'chat-attachments'), '/').'/';
+            $at = strrpos($path, $directory);
+            $path = $at === false ? $path : $disk->path(substr($path, $at + 1));
+        }
+
+        return is_file($path) ? $path : null;
     }
 
     /**
