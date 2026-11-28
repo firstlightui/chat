@@ -52,7 +52,7 @@ trait ShowsChat
         $this->chatMe = (string) Chat::user();
         $this->chatLimit = min(500, (int) config('firstlight-chat.page_size', 200));
 
-        if (function_exists('nativephp_call')) {
+        if (Chat::realtime()) {
             Vibe::private('chat.conversation.'.$conversation)
                 ->listenForWhisper('typing', fn ($event) => $this->chatSomeoneTyping((string) ($event->user ?? ''), (string) ($event->name ?? '')));
             Vibe::private('chat.user.'.$this->chatMe)
@@ -163,7 +163,7 @@ trait ShowsChat
     /** Tells the others in the conversation that this person is typing. */
     public function chatTyped(): void
     {
-        if (function_exists('nativephp_call')) {
+        if (Chat::realtime()) {
             Vibe::private('chat.conversation.'.$this->chatConversation)
                 ->whisper('typing', ['user' => $this->chatMe, 'name' => $this->chatMeName()]);
         }
@@ -207,6 +207,15 @@ trait ShowsChat
     public function chatForegrounded(): void
     {
         if ($this->chatConversation !== '') {
+            Chat::sync($this->chatConversation);
+        }
+    }
+
+    /** Without broadcasts, an open conversation checks for new messages every 5 seconds. */
+    #[Poll(5000)]
+    public function chatPoll(): void
+    {
+        if ($this->chatConversation !== '' && ! Chat::realtime()) {
             Chat::sync($this->chatConversation);
         }
     }

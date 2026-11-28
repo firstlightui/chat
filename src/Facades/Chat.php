@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Facade;
 /**
  * @method static void authenticateUsing(\Closure $token)
  * @method static void identifyUsing(\Closure $user)
+ * @method static bool realtime()
  * @method static ?string user()
  * @method static void sync(string ...$conversations)
  * @method static string send(string $conversation, ?string $body, array $attachments = [])

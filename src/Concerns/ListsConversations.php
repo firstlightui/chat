@@ -6,6 +6,7 @@ use FirstlightUI\Chat\ChatManager;
 use FirstlightUI\Chat\Facades\Chat;
 use FirstlightUI\Chat\Store;
 use Native\Mobile\Attributes\On;
+use Native\Mobile\Attributes\Poll;
 use Native\Mobile\Events\App\AppForegrounded;
 use NativePHP\Vibe\Facades\Vibe;
 
@@ -24,7 +25,7 @@ trait ListsConversations
     public function listConversations(): void
     {
         $me = Chat::user();
-        if ($me !== null && function_exists('nativephp_call')) {
+        if ($me !== null && Chat::realtime()) {
             Vibe::private('chat.user.'.$me)
                 ->on('chat.message', fn () => Chat::sync())
                 ->on('chat.conversation', fn () => Chat::sync())
@@ -62,6 +63,15 @@ trait ListsConversations
         $push = app(\Native\Mobile\PushNotifications::class);
         if (method_exists($push, 'setBadge')) {
             $push->setBadge($this->chatTotalUnread);
+        }
+    }
+
+    /** Without broadcasts, the list checks for changes every 10 seconds. */
+    #[Poll(10000)]
+    public function conversationsPoll(): void
+    {
+        if (! Chat::realtime()) {
+            Chat::sync();
         }
     }
 

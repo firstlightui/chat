@@ -21,9 +21,11 @@ Until the packages are on Packagist, add VCS repositories for
 `firstlightui/chat` and `firstlightui/chat-protocol` to your app's
 `composer.json`.
 
-Set `CHAT_SERVER_URL` to your backend, and configure
-[Vibe](https://github.com/NativePHP/mobile-vibe) (`vibe.connection`,
-`vibe.auth.endpoint`) for real-time updates. Then, once the user signs in:
+Set `CHAT_SERVER_URL` to your backend. For real-time messages, receipts and
+typing, also configure [Vibe](https://github.com/NativePHP/mobile-vibe)
+(`vibe.connection`, `vibe.auth.endpoint`) and list its plugin in your
+`NativeServiceProvider`. Without Vibe, open chat screens sync every 5 seconds
+and the list every 10, and nobody sees typing. Then, once the user signs in:
 
 ```php
 use FirstlightUI\Chat\Facades\Chat;

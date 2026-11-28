@@ -30,6 +30,17 @@ class ChatManager
         $this->user = $user;
     }
 
+    /**
+     * Whether broadcasts can reach this device: on a device, with Vibe's
+     * websocket connection configured. Without it, open chat screens sync
+     * every few seconds instead.
+     */
+    public function realtime(): bool
+    {
+        return function_exists('nativephp_call')
+            && filled(config('vibe.connection.key')) && filled(config('vibe.connection.host'));
+    }
+
     public function user(): ?string
     {
         $user = $this->user ? ($this->user)() : (config('firstlight-chat.user') ?? auth()->id());
