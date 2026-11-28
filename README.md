@@ -14,12 +14,9 @@ notifier you implement.
 ## Install
 
 ```bash
-composer require firstlightui/chat
+composer require "firstlightui/chat:^1.0@beta"
+php artisan native:plugin:register firstlightui/chat
 ```
-
-Until the packages are on Packagist, add VCS repositories for
-`firstlightui/chat` and `firstlightui/chat-protocol` to your app's
-`composer.json`.
 
 Set `CHAT_SERVER_URL` to your backend. For real-time messages, receipts and
 typing, also configure [Vibe](https://github.com/NativePHP/mobile-vibe)
