@@ -17,9 +17,19 @@ use Illuminate\Support\Facades\DB;
 /** The on-device cache. Screens read it; only the background sync writes what the server says. */
 class Store
 {
+    private bool $waits = false;
+
     public function db(): ConnectionInterface
     {
-        return DB::connection(config('firstlight-chat.connection'));
+        $db = DB::connection(config('firstlight-chat.connection'));
+        // Screens and the background sync write the same SQLite file from separate PHP threads.
+        // Without a busy timeout, whichever comes second fails at once with "database is locked".
+        if (! $this->waits && $db->getDriverName() === 'sqlite') {
+            $db->statement('PRAGMA busy_timeout = 5000');
+            $this->waits = true;
+        }
+
+        return $db;
     }
 
     private function table(string $name): Builder
