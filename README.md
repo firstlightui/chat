@@ -14,7 +14,7 @@ notifier you implement.
 ## Install
 
 ```bash
-composer require "firstlightui/chat:^1.0@beta"
+composer require firstlightui/chat
 php artisan native:plugin:register firstlightui/chat
 ```
 
